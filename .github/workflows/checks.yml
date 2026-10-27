@@ -51,15 +51,17 @@ jobs:
       - name: 環境の契約の検出
         id: detect
         run: |
-          echo "python=$([ -f .python-version ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "node=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "go=$([ -f go.mod ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "rust=$([ -f Cargo.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          if [ -f .nvmrc ]; then
-            echo "node_file=.nvmrc" >> "$GITHUB_OUTPUT"
-          else
-            echo "node_file=package.json" >> "$GITHUB_OUTPUT"
-          fi
+          {
+            echo "python=$([ -f .python-version ] && echo true || echo false)"
+            echo "node=$([ -f package.json ] && echo true || echo false)"
+            echo "go=$([ -f go.mod ] && echo true || echo false)"
+            echo "rust=$([ -f Cargo.toml ] && echo true || echo false)"
+            if [ -f .nvmrc ]; then
+              echo "node_file=.nvmrc"
+            else
+              echo "node_file=package.json"
+            fi
+          } >> "$GITHUB_OUTPUT"
 
       - name: Python のセットアップ
         if: steps.detect.outputs.python == 'true'
