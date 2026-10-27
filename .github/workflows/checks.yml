@@ -27,6 +27,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: ワークフローの検査 (actionlint)
+        if: hashFiles('.github/workflows/*.yml', '.github/workflows/*.yaml') != ''
+        run: |
+          curl -sSL -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint
+
+      - name: シェルスクリプトの検査 (shellcheck)
+        if: hashFiles('scripts/*.sh', 'scripts/hooks/*') != ''
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y shellcheck
+          fi
+          shellcheck --severity=warning scripts/*.sh scripts/hooks/*
+
   environment:
     runs-on: ubuntu-latest
     steps:
@@ -52,12 +67,16 @@ jobs:
         with:
           python-version-file: .python-version
 
-      - name: Python 環境の再現と構文確認
+      - name: Python 環境の再現・構文確認・テスト
         if: steps.detect.outputs.python == 'true'
         run: |
           python -m venv .venv
           if [ -f requirements.txt ] && grep -qvE '^\s*(#|$)' requirements.txt; then .venv/bin/pip install -r requirements.txt; fi
           find . -name '*.py' -not -path './.venv/*' -print0 | xargs -0 .venv/bin/python -m py_compile
+          if find . \( -name 'test_*.py' -o -name '*_test.py' \) -not -path './.venv/*' | grep -q .; then
+            .venv/bin/pip install pytest
+            .venv/bin/python -m pytest -q
+          fi
 
       - name: Node のセットアップ
         if: steps.detect.outputs.node == 'true'
@@ -88,11 +107,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Go のビルドと vet
+      - name: Go のビルド・vet・テスト
         if: steps.detect.outputs.go == 'true'
         run: |
           go build ./...
           go vet ./...
+          go test ./...
 
       - name: Rust の確認
         if: steps.detect.outputs.rust == 'true'
