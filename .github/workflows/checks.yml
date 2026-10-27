@@ -1,0 +1,101 @@
+# 検査ワークフロー
+# push と pull_request で走り、手元のフックと同じ検査をクリーンな環境で再実行する最終関門。
+# environment ジョブは、リポジトリにある環境の契約を検出し、該当する言語の
+# 環境をゼロから再現して基本チェックまで行う。契約のない言語は自動で飛ばす。
+
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+        with:
+          # gitleaks が履歴全体を走査できるよう、全履歴を取得する
+          fetch-depth: 0
+
+      - name: 秘密情報スキャン (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  environment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: 環境の契約の検出
+        id: detect
+        run: |
+          echo "python=$([ -f .python-version ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "node=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "go=$([ -f go.mod ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "rust=$([ -f Cargo.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ -f .nvmrc ]; then
+            echo "node_file=.nvmrc" >> "$GITHUB_OUTPUT"
+          else
+            echo "node_file=package.json" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Python のセットアップ
+        if: steps.detect.outputs.python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Python 環境の再現と構文確認
+        if: steps.detect.outputs.python == 'true'
+        run: |
+          python -m venv .venv
+          if [ -f requirements.txt ] && grep -qvE '^\s*(#|$)' requirements.txt; then .venv/bin/pip install -r requirements.txt; fi
+          find . -name '*.py' -not -path './.venv/*' -print0 | xargs -0 .venv/bin/python -m py_compile
+
+      - name: Node のセットアップ
+        if: steps.detect.outputs.node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ${{ steps.detect.outputs.node_file }}
+
+      - name: Node 環境の再現と基本チェック
+        if: steps.detect.outputs.node == 'true'
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f pnpm-lock.yaml ]; then
+            corepack enable pnpm
+            pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then
+            yarn install --frozen-lockfile
+          else
+            echo "lockfile がありません。依存の固定が前提です" >&2
+            exit 1
+          fi
+          npm run lint --if-present
+          npm run test --if-present
+
+      - name: Go のセットアップ
+        if: steps.detect.outputs.go == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Go のビルドと vet
+        if: steps.detect.outputs.go == 'true'
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Rust の確認
+        if: steps.detect.outputs.rust == 'true'
+        run: |
+          cargo fmt --check
+          cargo test
