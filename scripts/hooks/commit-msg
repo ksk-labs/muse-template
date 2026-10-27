@@ -9,7 +9,8 @@
 #   - type 以外（要約と本文）は日本語で書く
 # マージコミット（1行目が "Merge " で始まるもの）は形式チェックの対象外。
 # 秘密情報のチェックはマージコミットを含む全メッセージが対象。
-# パターンは gh_api.py の SECRET_PATTERNS と揃える（片方を変えたら両方を変える）。
+# パターンの正本は muse-workspace の data/secret-patterns.json で、このフックの
+# パターンは同リポジトリの生成スクリプトが正本から生成する（下の GENERATED ブロック）。
 #
 # このフックは scripts/install-hooks.sh で .git/hooks/ へ導入される。
 
@@ -20,7 +21,11 @@ first_line=$(head -n 1 "$msg_file")
 
 # 秘密情報の混入チェック（メッセージ全体が対象）
 # コミットメッセージは履歴に残り続けるため、秘密を書いた時点で漏洩になる
+# === BEGIN GENERATED SECRET PATTERNS ===
+# 正本: muse-workspace の data/secret-patterns.json。
+# 生成: 同リポジトリの scripts/generate_secret_patterns.py。手で編集しないこと。
 if grep -Eq -- '-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}' "$msg_file"; then
+# === END GENERATED SECRET PATTERNS ===
     cat >&2 <<'EOF'
 commit-msg: コミットメッセージに秘密情報らしき文字列が含まれています。
 
