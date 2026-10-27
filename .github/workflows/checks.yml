@@ -17,13 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # gitleaks が履歴全体を走査できるよう、全履歴を取得する
           fetch-depth: 0
 
       - name: 秘密情報スキャン (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -42,11 +42,19 @@ jobs:
           fi
           shellcheck --severity=warning scripts/*.sh scripts/hooks/*
 
+      - name: 静的セキュリティ検査 (semgrep)
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          python3 -m venv /tmp/semgrep-venv
+          /tmp/semgrep-venv/bin/pip install semgrep==1.182.1
+          /tmp/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
+
   environment:
     runs-on: ubuntu-latest
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: 環境の契約の検出
         id: detect
@@ -65,7 +73,7 @@ jobs:
 
       - name: Python のセットアップ
         if: steps.detect.outputs.python == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version-file: .python-version
 
@@ -82,7 +90,7 @@ jobs:
 
       - name: Node のセットアップ
         if: steps.detect.outputs.node == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: ${{ steps.detect.outputs.node_file }}
 
@@ -105,7 +113,7 @@ jobs:
 
       - name: Go のセットアップ
         if: steps.detect.outputs.go == 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
 
