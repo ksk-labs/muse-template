@@ -55,6 +55,27 @@ if [ -f package.json ]; then
     fi
 fi
 
+# Prettier: 設定がある場合（prettier.config.js / .prettierrc / package.json の prettier キー）
+prettier_configured=0
+if [ -f prettier.config.js ] || [ -f .prettierrc ]; then
+    prettier_configured=1
+elif [ -f package.json ] && grep -q '"prettier"[[:space:]]*:' package.json; then
+    prettier_configured=1
+fi
+if [ "$prettier_configured" -eq 1 ]; then
+    if command -v npx >/dev/null 2>&1 && [ -x node_modules/.bin/prettier ]; then
+        staged_web=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(js|jsx|ts|tsx|mts|cts|json)$' || true)
+        if [ -n "$staged_web" ]; then
+            note "prettier --check を実行します（ステージ済みファイル）"
+            # ファイル名の空白分割は意図的（対象はステージ済みの対象ファイルのみ）
+            # shellcheck disable=SC2086
+            npx prettier --check $staged_web || fail=1
+        fi
+    else
+        note "警告: Prettier の設定はありますが npx またはローカルの prettier が使えないため、検査を省略します"
+    fi
+fi
+
 # Go: go.mod がある場合
 if [ -f go.mod ]; then
     if command -v go >/dev/null 2>&1; then
