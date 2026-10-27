@@ -1,0 +1,93 @@
+# 版上げワークフロー
+# main への push をきっかけに、最新の SemVer タグ以降に入った Conventional Commits を
+# 分類して新しい版を決め、CHANGELOG.md と README の「現在の版」を更新し、タグを付ける。
+# 発行コミット（題名が chore(release): で始まるもの）はこのワークフロー自身が作るため、
+# それへの push では何もしない（ループ防止）。収集時にも発行コミットは対象から除く。
+# 版上げ漏れは週次監査（最新のタグと main の先頭の一致確認）が安全網として検出する。
+
+name: release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: 版を決めて発行する
+        run: |
+          set -euo pipefail
+          head_subject="$(git log -1 --format=%s)"
+          case "$head_subject" in
+            chore\(release\):*)
+              echo "発行コミットへの push のため、何もしません: ${head_subject}"
+              exit 0
+              ;;
+          esac
+          git fetch --tags origin
+          latest_tag="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+          if [ -n "$latest_tag" ]; then
+            range="${latest_tag}..HEAD"
+            base="${latest_tag#v}"
+          else
+            range="HEAD"
+            base="0.0.0"
+          fi
+          mapfile -t subjects < <(git log "$range" --format=%s | grep -v '^chore(release):' || true)
+          if [ "${#subjects[@]}" -eq 0 ]; then
+            echo "版上げ対象のコミットがありません"
+            exit 0
+          fi
+          bump="patch"
+          for s in "${subjects[@]}"; do
+            if printf '%s' "$s" | grep -qE '^[a-z]+(\([^)]*\))?!:' || printf '%s' "$s" | grep -q 'BREAKING CHANGE'; then
+              bump="major"
+              break
+            fi
+          done
+          if [ "$bump" != "major" ]; then
+            for s in "${subjects[@]}"; do
+              if printf '%s' "$s" | grep -qE '^feat(\([^)]*\))?!?:'; then
+                bump="minor"
+                break
+              fi
+            done
+          fi
+          IFS=. read -r major minor patch <<< "$base"
+          case "$bump" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          new_version="${major}.${minor}.${patch}"
+          today="$(date -u +%F)"
+          {
+            echo "## [${new_version}] - ${today}"
+            echo
+            for s in "${subjects[@]}"; do
+              echo "- ${s}"
+            done
+            echo
+          } > /tmp/section.md
+          awk 'FNR==NR { sec = sec $0 "\n"; next } /^## \[/ && !done { printf "%s", sec; done = 1 } { print }' /tmp/section.md CHANGELOG.md > /tmp/changelog.new
+          mv /tmp/changelog.new CHANGELOG.md
+          sed -i -E "s/現在の版: v[0-9]+\.[0-9]+\.[0-9]+/現在の版: v${new_version}/" README.md
+          git config user.name "ksk-muse-bot"
+          git config user.email "ksk-muse-bot@users.noreply.github.com"
+          git checkout -B main
+          git add CHANGELOG.md README.md
+          git commit -m "chore(release): v${new_version} を発行"
+          git push origin main
+          git tag "v${new_version}"
+          git push origin "v${new_version}"
+          echo "v${new_version} を発行しました（分類: ${bump}）"
