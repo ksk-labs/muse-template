@@ -4,11 +4,7 @@
 
 ## 使い方
 
-1. ヘルパーの `create-from-template` でこのリポジトリから生成する（手順は接続文書 `custom.github-ksk-bot` の CONNECTOR.md）
-2. プロジェクトの言語に合うバンドル（`ksk-muse-bot/muse-workspace` の `ecosystems/`）のファイルを、新しいリポジトリのルートへコピーする
-3. 脆弱性アラートと自動セキュリティ修正を有効化する（生成では設定は複製されない）
-4. この README を、プロジェクトの README に置き換える（雛形は `docs/readme-template.md`）
-5. `docs/project-record.md` を作り、プロジェクトの目的と、このリポジトリの役割を書く
+新しいプロジェクトはこのリポジトリから生成して始める。手順の正本は `ksk-muse-bot/muse-workspace` の README（「新しいプロジェクトを始める手順」）で、要点は：生成 → 選んだ言語バンドルのコピー → セキュリティ設定の有効化 → README の置き換えとプロジェクト記録の開始、の順である。
 
 ## 憲章（このリポジトリに置くもの・置かないもの）
 
