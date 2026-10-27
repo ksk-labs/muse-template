@@ -7,10 +7,10 @@ set -eu
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
-for hook in pre-commit pre-push; do
+for hook in pre-commit commit-msg pre-push; do
     cp "scripts/hooks/$hook" ".git/hooks/$hook"
     chmod +x ".git/hooks/$hook"
     echo "導入しました: .git/hooks/$hook"
 done
 
-echo "完了。コミット時とプッシュ時に検査が走ります。"
+echo "完了。コミット時（メッセージ形式と変更内容）とプッシュ時に検査が走ります。"
