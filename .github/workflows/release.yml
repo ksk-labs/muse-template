@@ -4,6 +4,7 @@
 # 発行コミット（題名が chore(release): で始まるもの）はこのワークフロー自身が作るため、
 # それへの push では何もしない（ループ防止）。収集時にも発行コミットは対象から除く。
 # 版上げ漏れは週次監査（最新のタグと main の先頭の一致確認）が安全網として検出する。
+# 同時実行は concurrency で直列化する（連続した push で複数の発行が競合しないように）。
 
 name: release
 
@@ -14,6 +15,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
