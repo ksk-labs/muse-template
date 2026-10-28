@@ -1,8 +1,11 @@
 # 版上げワークフロー
 # main への push をきっかけに、最新の SemVer タグ以降に入った Conventional Commits を
 # 分類して新しい版を決め、CHANGELOG.md と README の「現在の版」を更新し、タグを付ける。
-# 破壊的変更の判定は、題名の「!」だけでなく、コミット本文の BREAKING CHANGE フッタも見る
+# 破壊的変更の判定は、題名の「!」と、コミット本文の BREAKING CHANGE フッタの2つだけを見る
 # （フッタは題名には現れないため、題名だけの分類では major を取りこぼす）。
+# 題名に文字列「BREAKING CHANGE」が含まれているだけでは major にしない: その文字列は
+# 機能名として題名に現れることがあり、実際に 2026-10-29 の発行で、修正と文書変更だけの
+# 変更が v2.0.0 へ誤って major 扱いされた。宣言の置き場所は「!」とフッタに限る。
 # 発行コミット（題名が chore(release): で始まるもの）はこのワークフロー自身が作るため、
 # それへの push では何もしない（ループ防止）。収集時にも発行コミットは対象から除く。
 # 版上げ漏れは週次監査（最新のタグと main の先頭の一致確認）が安全網として検出する。
@@ -57,7 +60,7 @@ jobs:
           fi
           bump="patch"
           for s in "${subjects[@]}"; do
-            if printf '%s' "$s" | grep -qE '^[a-z]+(\([^)]*\))?!:' || printf '%s' "$s" | grep -q 'BREAKING CHANGE'; then
+            if printf '%s' "$s" | grep -qE '^[a-z]+(\([^)]*\))?!:'; then
               bump="major"
               break
             fi
