@@ -1,6 +1,8 @@
 # 版上げワークフロー
 # main への push をきっかけに、最新の SemVer タグ以降に入った Conventional Commits を
 # 分類して新しい版を決め、CHANGELOG.md と README の「現在の版」を更新し、タグを付ける。
+# 破壊的変更の判定は、題名の「!」だけでなく、コミット本文の BREAKING CHANGE フッタも見る
+# （フッタは題名には現れないため、題名だけの分類では major を取りこぼす）。
 # 発行コミット（題名が chore(release): で始まるもの）はこのワークフロー自身が作るため、
 # それへの push では何もしない（ループ防止）。収集時にも発行コミットは対象から除く。
 # 版上げ漏れは週次監査（最新のタグと main の先頭の一致確認）が安全網として検出する。
@@ -60,6 +62,12 @@ jobs:
               break
             fi
           done
+          # 本文の BREAKING CHANGE フッタ（題名に「!」が無い場合の破壊的変更の宣言）も major とする
+          if [ "$bump" != "major" ]; then
+            if git log "$range" --format=%b | grep -qE '^BREAKING[ -]CHANGE(:|$)'; then
+              bump="major"
+            fi
+          fi
           if [ "$bump" != "major" ]; then
             for s in "${subjects[@]}"; do
               if printf '%s' "$s" | grep -qE '^feat(\([^)]*\))?!?:'; then
