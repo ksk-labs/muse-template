@@ -3,6 +3,9 @@
 # 分類して新しい版を決め、CHANGELOG.md と README の「現在の版」を更新し、タグを付ける。
 # 破壊的変更の判定は、題名の「!」と、コミット本文の BREAKING CHANGE フッタの2つだけを見る
 # （フッタは題名には現れないため、題名だけの分類では major を取りこぼす）。
+# フッタとして扱うのは、題名の後の空行以降（フッタ節）に現れる、コロンつきの
+# 「BREAKING CHANGE:」または「BREAKING-CHANGE:」で始まる行に限る。題名の直下
+# （空行なし）に書かれた行や、コロンの無い裸の行はフッタではない。
 # 題名に文字列「BREAKING CHANGE」が含まれているだけでは major にしない: その文字列は
 # 機能名として題名に現れることがあり、実際に 2026-10-29 の発行で、修正と文書変更だけの
 # 変更が v2.0.0 へ誤って major 扱いされた。宣言の置き場所は「!」とフッタに限る。
@@ -66,10 +69,25 @@ jobs:
             fi
           done
           # 本文の BREAKING CHANGE フッタ（題名に「!」が無い場合の破壊的変更の宣言）も major とする
+          # フッタとして扱うのは、題名の後の空行以降（フッタ節）に現れる、
+          # コロンつきの行に限る（題名の直下の行やコロンなしの裸行は数えない）
           if [ "$bump" != "major" ]; then
-            if git log "$range" --format=%b | grep -qE '^BREAKING[ -]CHANGE(:|$)'; then
-              bump="major"
-            fi
+            while IFS= read -r commit_hash; do
+              subject_line="$(git log -1 --format=%s "$commit_hash")"
+              case "$subject_line" in
+                chore\(release\):*) continue ;;
+              esac
+              if git log -1 --format=%B "$commit_hash" | awk '
+                NR == 1 { next }
+                /^$/ { in_footer_area = 1; next }
+                in_footer_area && /^BREAKING CHANGE:/ { found = 1 }
+                in_footer_area && /^BREAKING-CHANGE:/ { found = 1 }
+                END { exit(found ? 0 : 1) }
+              '; then
+                bump="major"
+                break
+              fi
+            done < <(git rev-list "$range" 2>/dev/null || true)
           fi
           if [ "$bump" != "major" ]; then
             for s in "${subjects[@]}"; do
