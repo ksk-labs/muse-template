@@ -69,8 +69,16 @@ fi
 
 if command -v gitleaks >/dev/null 2>&1; then
     note "gitleaks で履歴全体をスキャンします"
-    # gitleaks v8 のコマンド。新しい版では `gitleaks git` に読み替える
-    if ! gitleaks protect --redact; then
+    # 履歴全体の走査は、現行 gitleaks では `git` サブコマンドで行う。
+    # 旧称の `protect`（--staged なし）は作業差分だけが対象で履歴を
+    # 走査しないため、ここでは使わない（2026-10-29 に実測で確認し是正）。
+    # `git` が無い旧版では同じく履歴全体を走査する `detect` に読み替える。
+    if gitleaks git --help >/dev/null 2>&1; then
+        scan_cmd="git"
+    else
+        scan_cmd="detect"
+    fi
+    if ! gitleaks "$scan_cmd" --redact; then
         note "エラー: 秘密情報らしき内容が検出されました。プッシュを中止します"
         fail=1
     fi
