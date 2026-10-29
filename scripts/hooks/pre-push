@@ -78,8 +78,14 @@ if command -v gitleaks >/dev/null 2>&1; then
     else
         scan_cmd="detect"
     fi
-    if ! gitleaks "$scan_cmd" --redact; then
+    gitleaks "$scan_cmd" --redact
+    scan_rc=$?
+    if [ "$scan_rc" -eq 1 ]; then
         note "エラー: 秘密情報らしき内容が検出されました。プッシュを中止します"
+        fail=1
+    elif [ "$scan_rc" -ne 0 ]; then
+        # 検出ではなくスキャン自体の失敗。文面を取り違えない（R3-3）
+        note "エラー: 秘密情報スキャン自体が失敗しました（終了コード ${scan_rc}）。プッシュを中止します"
         fail=1
     fi
 else
