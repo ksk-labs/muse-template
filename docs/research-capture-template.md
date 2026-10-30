@@ -49,8 +49,10 @@
 """調査の台帳（JSONL）の検証。取得の共通規約（docs/capture-conventions.md）の
 スキーマを全チャンネルの台帳に適用する共通エンジン。
 
-使い方: python3 scripts/check_x_ledger.py [台帳パス] [情報源パス]
+使い方: python3 scripts/check_x_ledger.py [台帳パス] [情報源パス] [--id-any]
 省略時のパスはこのリポジトリの data/x-ledger.jsonl と data/sources.json。
+id の形式はチャンネルごとに異なる：既定では数字の文字列（X の status ID）を
+要求し、--id-any を付けると任意の文字列（URL やスラッグ）を許す。一意性は常に要求する。
 
 検査する性質（docs/capture-conventions.md のスキーマが正）:
 - 全行が JSON オブジェクトで、必須項目（id, date, kind, substantive,
@@ -74,8 +76,10 @@ REQUIRED = ["id", "date", "kind", "substantive", "source_id", "gist", "links"]
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    ledger_path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "data" / "x-ledger.jsonl"
-    sources_path = Path(sys.argv[2]) if len(sys.argv) > 2 else root / "data" / "sources.json"
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    id_any = "--id-any" in sys.argv
+    ledger_path = Path(args[0]) if len(args) > 0 else root / "data" / "x-ledger.jsonl"
+    sources_path = Path(args[1]) if len(args) > 1 else root / "data" / "sources.json"
 
     fails: list[str] = []
     source_ids: set[str] = set()
@@ -109,8 +113,8 @@ def main() -> int:
             fails.append(f"L{lineno}: 必須項目が無い: {', '.join(missing)}")
             continue
         rid = r["id"]
-        if not (isinstance(rid, str) and rid.isdigit()):
-            fails.append(f"L{lineno}: id が数字の文字列でない: {rid!r}")
+        if not (isinstance(rid, str) and rid) or (not id_any and not (isinstance(rid, str) and rid.isdigit())):
+            fails.append(f"L{lineno}: id が数字の文字列でない: {rid!r}" if not id_any else f"L{lineno}: id が空でない文字列でない: {rid!r}")
         elif rid in seen_ids:
             fails.append(f"L{lineno}: id が重複している: {rid}")
         else:
@@ -157,7 +161,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
 ```
 
 ## 導入手順
