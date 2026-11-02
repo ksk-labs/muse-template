@@ -6,9 +6,10 @@
 #
 # 使い方:
 #   sh scripts/check-suppressions.sh [範囲]
-#   範囲は git diff の範囲表記（例: origin/main..HEAD）。省略時、または範囲が
-#   使えない場合（新規ブランチのプッシュで before が無い等）は HEAD のツリー
-#   全体を走査する。
+#   範囲は git diff の範囲表記（例: origin/main..HEAD）。省略時は HEAD の
+#   ツリー全体を走査する。範囲が明示されたのに使えない場合（force push で
+#   before が到達不能になった等）は、ツリー走査へ切り替えず、範囲が使えない
+#   旨を出力して終了コード 2 で終わる（黙って合格させない）。
 # 終了コード: 0 = 違反なし（警告のみの場合を含む）, 1 = 違反あり, 2 = 実行エラー
 # 例外の扱い:
 #   - prettier-ignore は対象パターンに含めない（規約の例外であるため）
@@ -32,8 +33,13 @@ patterns='eslint-disable|tslint:disable|@ts-ignore|@ts-nocheck|@ts-expect-error|
 set -- . ':(exclude)*.md' ':(exclude)*.json' ':(exclude)scripts/check-suppressions.sh' ':(exclude)data/evaluator-faults/*'
 
 mode="tree"
-if [ -n "$range" ] && git diff "$range" >/dev/null 2>&1; then
-    mode="diff"
+if [ -n "$range" ]; then
+    if git diff "$range" >/dev/null 2>&1; then
+        mode="diff"
+    else
+        echo "check-suppressions: 指定された範囲が使えません: $range" >&2
+        exit 2
+    fi
 fi
 
 work_file="/tmp/.check-suppressions-added.$$"
