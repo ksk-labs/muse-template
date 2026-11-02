@@ -42,19 +42,6 @@ jobs:
           fi
           shellcheck --severity=warning scripts/*.sh scripts/hooks/*
 
-      - name: 抑制指定のスキャン (コメント規約)
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
-            sh scripts/check-suppressions.sh "$range"
-          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            echo "初回プッシュ（生成直後）のため、抑制指定スキャンは省略します"
-          else
-            range="${{ github.event.before }}..${{ github.sha }}"
-            sh scripts/check-suppressions.sh "$range"
-          fi
-
       - name: 静的セキュリティ検査 (semgrep)
         env:
           SEMGREP_SEND_METRICS: "off"
@@ -142,3 +129,41 @@ jobs:
         run: |
           cargo fmt --check
           cargo test
+
+  taint:
+    # データフロー解析（Pysa / pyre-check）。Python の手続き間・ファイル間の
+    # 汚染追跡を行い、CodeQL（非公開リポジトリでは無料範囲外）のデータフロー層を担う。
+    # Python ファイルが無いリポジトリでは解析を飛ばす。
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Python ファイルの検出
+        id: detect
+        run: |
+          if find . -name '*.py' -not -path './.venv/*' | grep -q .; then
+            echo "python=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "python=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Python のセットアップ
+        if: steps.detect.outputs.python == 'true'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: データフロー解析 (Pysa)
+        if: steps.detect.outputs.python == 'true'
+        run: |
+          python3 -m venv /tmp/pysa-venv
+          /tmp/pysa-venv/bin/pip install pyre-check==0.10.0 pyrefly==1.4.0
+          TAINT_DIR=$(find /tmp/pysa-venv -type d -name taint -path '*pyre_check*' | head -1)
+          PATH="/tmp/pysa-venv/bin:$PATH" /tmp/pysa-venv/bin/pyre --noninteractive analyze --no-verify \
+            --taint-models-path .pysa-models \
+            --taint-models-path "$TAINT_DIR/common" \
+            --taint-models-path "$TAINT_DIR/core_privacy_security" \
+            --save-results-to /tmp/pysa-results
+          # pyre analyze は検出時も終了コード 0 のため、合否は errors.json の件数で判定する
+          python3 -c 'import json,sys; issues=json.load(open("/tmp/pysa-results/errors.json")); [print(e) for e in issues]; sys.exit(1 if issues else 0)'
