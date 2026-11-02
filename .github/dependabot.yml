@@ -1,8 +1,8 @@
 # Dependabot の設定
 
-このリポジトリ自体は GitHub Actions の更新だけを対象にする。
-言語ごとの依存（pip や npm など）は、このファイルを土台に、
-プロジェクト側のリポジトリで package-ecosystem を追加して使う。
+# このリポジトリ自体は GitHub Actions の更新だけを対象にする。
+# 言語ごとの依存（pip や npm など）は、このファイルを土台に、
+# プロジェクト側のリポジトリで package-ecosystem を追加して使う。
 
 version: 2
 updates:
