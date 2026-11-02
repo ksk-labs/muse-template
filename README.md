@@ -19,6 +19,7 @@
 - 規約に沿った .gitignore、.env.example
 - フック（scripts/hooks/）と導入スクリプト
 - CI（.github/workflows/checks.yml、契約を検出して言語を振り分ける）
+- 抑制指定スキャンのスクリプト（scripts/check-suppressions.sh。CI から呼び、コメント規約の機械検査を担う）
 - Dependabot の土台（.github/dependabot.yml）
 - ドキュメントの雛形（docs/ 配下の *-template.md）
 - 環境セットアップの入口（scripts/setup-env.sh）

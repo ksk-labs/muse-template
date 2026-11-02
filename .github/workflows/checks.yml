@@ -42,6 +42,19 @@ jobs:
           fi
           shellcheck --severity=warning scripts/*.sh scripts/hooks/*
 
+      - name: 抑制指定のスキャン (コメント規約)
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+            sh scripts/check-suppressions.sh "$range"
+          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            echo "初回プッシュ（生成直後）のため、抑制指定スキャンは省略します"
+          else
+            range="${{ github.event.before }}..${{ github.sha }}"
+            sh scripts/check-suppressions.sh "$range"
+          fi
+
       - name: 静的セキュリティ検査 (semgrep)
         env:
           SEMGREP_SEND_METRICS: "off"
