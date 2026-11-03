@@ -59,6 +59,9 @@ jobs:
             sh scripts/check-suppressions.sh "$range"
           fi
 
+      - name: 行数チェック
+        run: python3 scripts/check_line_counts.py
+
       - name: 静的セキュリティ検査 (semgrep)
         env:
           SEMGREP_SEND_METRICS: "off"
