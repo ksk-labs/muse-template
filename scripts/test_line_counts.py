@@ -132,5 +132,18 @@ def main():
     return 0
 
 
+def test_line_counts():
+    """pytest から 17 ケース＋欠損ベースラインの計 18 ケースを実行する。
+
+    CI の environment ジョブは test_*.py があると pytest を走らせる。
+    このファイルが pytest で収集するテストを1件も持たないと pytest は
+    終了コード 5（no tests ran）で失敗するため、pytest 用の入口を置く。
+    直接実行（python3 scripts/test_line_counts.py）も従来どおり使える。
+    雛形 HEAD の同ファイルにはこの関数は無く、本リポジトリへの伝播時の
+    追加である（雛形側へも同じ追加を提案する。AQ-034 の実行記録を参照）。
+    """
+    assert main() == 0
+
+
 if __name__ == "__main__":
     sys.exit(main())
