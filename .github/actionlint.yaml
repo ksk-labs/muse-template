@@ -1,0 +1,5 @@
+# actionlint の設定。
+# self-hosted runner のカスタムラベルを宣言し、未知ラベルの誤検出を防ぐ。
+self-hosted-runner:
+  labels:
+    - muse-vm
