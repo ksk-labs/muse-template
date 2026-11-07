@@ -10,6 +10,16 @@
 
 各版のセクションは release ワークフローが自動生成する（最新のタグ以降のコミット題名をそのまま並べたもの）。Unreleased セクションは置かず、main への push はすべて分類のうえで版として発行される。生成済みのセクションは手で編集しない。
 
+## [2.6.0] - 2026-11-07
+
+- fix(scripts): feature map 鮮度チェックが CI でのみ失敗する問題を修正
+- ci: add concurrency to checks workflow
+- fix(scripts): test_line_counts.py を pytest 入口つき版へ是正
+- ci: checks に feature map の鮮度チェック工程を追加
+- docs: feature map を生成して収録
+- feat: feature map 生成器 generate_feature_map.py を収録
+- ci: release ワークフローを削除（VM＋API へ移行）
+
 ## [2.5.1] - 2026-11-06
 
 - ci: checks を self-hosted (muse-vm) へ切替
