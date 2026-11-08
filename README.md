@@ -20,6 +20,7 @@
 - フック（scripts/hooks/）と導入スクリプト
 - CI（.github/workflows/checks.yml、契約を検出して言語を振り分ける）
 - 抑制指定スキャンのスクリプト（scripts/check-suppressions.sh。CI から呼び、コメント規約の機械検査を担う）
+- 差分連動の文書更新チェックのスクリプト（scripts/check_doc_accompaniment.py。CI から呼び、機構ファイルの変更に文書ファイルの同伴があるかを機械検査する）
 - Dependabot の土台（.github/dependabot.yml）
 - ドキュメントの雛形（docs/ 配下の *-template.md）
 - 環境セットアップの入口（scripts/setup-env.sh）

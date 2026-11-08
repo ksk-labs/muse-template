@@ -63,6 +63,20 @@ jobs:
             sh scripts/check-suppressions.sh "$range"
           fi
 
+      - name: 差分連動の文書更新チェック
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+            python3 scripts/check_doc_accompaniment.py "$range"
+          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            echo "初回プッシュ（生成直後）のため、差分連動チェックは省略します"
+          else
+            git fetch --no-tags origin "${{ github.event.before }}" || echo "before の取得に失敗しました。範囲が使えない場合は差分連動チェックが明示エラーで終了します"
+            range="${{ github.event.before }}..${{ github.sha }}"
+            python3 scripts/check_doc_accompaniment.py "$range"
+          fi
+
       - name: 行数チェック
         run: python3 scripts/check_line_counts.py
 
