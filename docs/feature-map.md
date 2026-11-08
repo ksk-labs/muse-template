@@ -5,7 +5,7 @@
 生成が決定的であるため、コードベースが変化したら再生成して差分を確認する（変化駆動）。あわせて日次確認（lauren-tan-toolstack-freshness-daily）が`--check` で鮮度を点検する。
 
 - 対象リポジトリ: muse-template
-- 収録ファイル数: 27
+- 収録ファイル数: 28
 
 ## 主要機能（README の節見出し）
 
@@ -46,6 +46,7 @@
 | 機能名 | 所在 | 説明 |
 | --- | --- | --- |
 | check-suppressions.sh | `scripts/check-suppressions.sh` | !/bin/sh |
+| check_doc_accompaniment.py | `scripts/check_doc_accompaniment.py` | 差分連動の文書更新チェック（仕組みの変更に文書の同伴を求める機械検査）。 |
 | check_line_counts.py | `scripts/check_line_counts.py` | ファイル行数の決定的チェック（読み手負荷の規約の機械検査）。 |
 | generate_feature_map.py | `scripts/generate_feature_map.py` | リポジトリの構造と README・docs から feature map（機能地図）を生成する。 |
 | commit-msg | `scripts/hooks/commit-msg` | （説明の抽出対象外） |
