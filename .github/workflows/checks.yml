@@ -37,7 +37,7 @@ jobs:
       - name: ワークフローの検査 (actionlint)
         if: hashFiles('.github/workflows/*.yml', '.github/workflows/*.yaml') != ''
         run: |
-          curl -sSL -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          curl -sSLf -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
           /tmp/actionlint
 
