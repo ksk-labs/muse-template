@@ -20,7 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "docs" / "feature-map.md"
-EXCLUDED_PARTS = {".git", "__pycache__"}
+# .pytest_cache は pytest がリポジトリ直下へ作るキャッシュであり、
+# リポジトリの実体ではないため走査対象から除く。
+EXCLUDED_PARTS = {".git", "__pycache__", ".pytest_cache"}
 # results.sarif は CI の gitleaks アクションがワークスペース直下へ出力する報告ファイルであり、
 # リポジトリの実体ではないため走査対象から除く（鮮度チェックが CI でのみ常にずれる原因だった）。
 EXCLUDED_NAMES = {"feature-map.md", "results.sarif"}
