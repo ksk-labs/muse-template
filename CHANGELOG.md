@@ -10,6 +10,22 @@
 
 各版のセクションは release ワークフローが自動生成する（最新のタグ以降のコミット題名をそのまま並べたもの）。Unreleased セクションは置かず、main への push はすべて分類のうえで版として発行される。生成済みのセクションは手で編集しない。
 
+## [2.7.0] - 2026-11-11
+
+- docs: 憲章の収録物一覧へ AGENTS.md 骨格を追記
+- feat: プロジェクト記録雛形へ適用フローのポインタと再開点の明記を追加
+- feat: AGENTS.md 雛形へ適用フローの指定節を追加
+- Merge pull request #10 from ksk-muse-bot/fix/actionlint-curl-f
+- docs: README の CI 項目へ actionlint 取得の curl -f を追記
+- fix: actionlint 取得の curl に -f を付ける
+- Merge pull request #9 from ksk-muse-bot/retro-pytest-cache
+- docs: 憲章の収録物一覧へ feature map 生成器を追記
+- fix: feature-map 生成器の除外対象へ .pytest_cache を追加
+- Merge pull request #8 from ksk-muse-bot/feat/stage3-chunk3-record-separation
+- docs: プロジェクト記録雛形に常駐指示と履歴の分離の読み方を加える
+- feat: 差分連動の文書更新チェックを追加
+- feat: 差分連動の文書更新チェックを追加
+
 ## [2.6.0] - 2026-11-07
 
 - fix(scripts): feature map 鮮度チェックが CI でのみ失敗する問題を修正
