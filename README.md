@@ -24,6 +24,7 @@
 - feature map の生成器（scripts/generate_feature_map.py。リポジトリの構造から docs/feature-map.md を生成し、CI がその鮮度を照合する。走査対象からは .pytest_cache などのキャッシュディレクトリを除く）
 - Dependabot の土台（.github/dependabot.yml）
 - ドキュメントの雛形（docs/ 配下の *-template.md）
+- エージェントへの常駐命令の骨格（AGENTS.md。冒頭に「適用フローの指定」節を持ち、生成されたプロジェクトが型に応じた進め方をここで固定する）
 - 環境セットアップの入口（scripts/setup-env.sh）
 
 置かないもの：
