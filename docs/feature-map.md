@@ -5,7 +5,7 @@
 生成が決定的であるため、コードベースが変化したら再生成して差分を確認する（変化駆動）。あわせて日次確認（lauren-tan-toolstack-freshness-daily）が`--check` で鮮度を点検する。
 
 - 対象リポジトリ: muse-template
-- 収録ファイル数: 29
+- 収録ファイル数: 28
 
 ## 主要機能（README の節見出し）
 
@@ -36,7 +36,6 @@
 | --- | --- | --- |
 | decision-record-template.md | `docs/decision-record-template.md` | 決定記録テンプレート |
 | project-record-template.md | `docs/project-record-template.md` | プロジェクト記録テンプレート |
-| project-record.md | `docs/project-record.md` | プロジェクト記録：muse-template |
 | readme-template.md | `docs/readme-template.md` | <プロジェクト名> |
 | release-qa-procedure.md | `docs/release-qa-procedure.md` | リリースと QA の自動化手順 |
 | research-capture-template.md | `docs/research-capture-template.md` | 調査取得の雛形（research-capture-template） |
@@ -74,7 +73,6 @@
 
 - 決定記録テンプレート（所在: `docs/decision-record-template.md`）
 - プロジェクト記録テンプレート（所在: `docs/project-record-template.md`）
-- プロジェクト記録：muse-template（所在: `docs/project-record.md`）
 - <プロジェクト名>（所在: `docs/readme-template.md`）
 - リリースと QA の自動化手順（所在: `docs/release-qa-procedure.md`）
 - 調査取得の雛形（research-capture-template）（所在: `docs/research-capture-template.md`）
