@@ -10,6 +10,13 @@
 
 各版のセクションは release ワークフローが自動生成する（最新のタグ以降のコミット題名をそのまま並べたもの）。Unreleased セクションは置かず、main への push はすべて分類のうえで版として発行される。生成済みのセクションは手で編集しない。
 
+## [2.9.0] - 2026-11-18
+
+- Merge pull request #12 from ksk-muse-bot/hybrid-flow-h1-template
+- fix: レビュー指摘の文言を修正（アプリ型の定義の句、検証状態コメントの既存文への限定）
+- fix: レビュー指摘の文言を修正（maintain の登録先のラベル文、AGENTS.md の定義文の注記）
+- feat: 検証状態へ継続運用とインターフェースの実行可能チェックの項目を追加
+
 ## [2.8.0] - 2026-11-14
 
 - Merge pull request #11 from ksk-muse-bot/docs/app-type
