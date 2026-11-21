@@ -34,6 +34,12 @@
 #   - ドキュメントコメントブロック（/** で始まるブロック）の内側の行は
 #     クラス4では数えない。差分がブロックの途中から始まる場合（ブロックの
 #     先頭行が継続行のとき）は、そのブロックをクラス4の判定対象にしない
+#   - 「英数字と日本語文字」の文字種判定（クラス3と、クラス4の「文字を
+#     含まない行は数えない」除外で共用）は、ガード（gh_api.py）と同一の
+#     範囲（[0-9A-Za-z]、ひらがな、カタカナ、CJK 統合漢字）を UTF-8 の
+#     バイト列で判定する。全角記号・罫線などの非 ASCII 記号は文字に
+#     数えない。ロケールで結果が変わらないよう、awk の呼び出しには
+#     LC_ALL=C を指定している
 
 set -u
 
@@ -89,18 +95,53 @@ function trim(s) {
     sub(/[ \t]+$/, "", s)
     return s
 }
-function has_nonascii(s,    u) {
-    u = s
-    gsub(/[ -~\t]/, "", u)
-    return (u != "")
+# 文字種の判定は UTF-8 のバイト列で行う。対象範囲はガード（gh_api.py の
+# _COMMENT_TEXT_RE）と同一: [0-9A-Za-z]、ひらがな U+3040–U+309F、
+# カタカナ U+30A0–U+30FF、CJK 統合漢字 U+4E00–U+9FFF。全角記号や罫線
+# などの非 ASCII 記号は文字に数えない。UTF-8 では、これらの範囲は
+# 先行バイトと第2バイトの組で一意に決まる（ひらがな・カタカナは
+# E3 81–83、漢字は E4 B8–BF と E5–E9）。awk の呼び出し側で LC_ALL=C を
+# 指定して文字列をバイト列として扱わせ、実行環境のロケールに結果が
+# 依存しないようにしている。byte_table はバイト値 1–255 を順に並べた
+# 文字列で、index() の戻り値がそのままバイト値になる。
+function byte_at(s, i) {
+    return index(byte_table, substr(s, i, 1))
 }
-function has_word(s) {
-    return (s ~ /[0-9A-Za-z]/) || has_nonascii(s)
+function has_word(s,    n, i, b, b2) {
+    n = length(s)
+    for (i = 1; i <= n; i++) {
+        b = byte_at(s, i)
+        if (b >= 48 && b <= 57) return 1
+        if (b >= 65 && b <= 90) return 1
+        if (b >= 97 && b <= 122) return 1
+        if (b == 227) {
+            if (i < n) {
+                b2 = byte_at(s, i + 1)
+                if (b2 >= 129 && b2 <= 131) return 1
+            }
+        } else if (b == 228) {
+            if (i < n) {
+                b2 = byte_at(s, i + 1)
+                if (b2 >= 184) return 1
+            }
+        } else if (b >= 229 && b <= 233) {
+            return 1
+        }
+    }
+    return 0
+}
+function char_len(s,    n, i, b, cnt) {
+    n = length(s)
+    cnt = 0
+    for (i = 1; i <= n; i++) {
+        b = byte_at(s, i)
+        if (b < 128 || b >= 192) cnt++
+    }
+    return cnt
 }
 function is_banner(s) {
-    if (length(s) < 4) return 0
-    if (s ~ /[0-9A-Za-z]/) return 0
-    if (has_nonascii(s)) return 0
+    if (char_len(s) < 4) return 0
+    if (has_word(s)) return 0
     return 1
 }
 function style_of(f,    n, parts, e) {
@@ -123,6 +164,8 @@ function flush_block() {
     block_partial = 0
 }
 BEGIN {
+    byte_table = ""
+    for (bi = 1; bi <= 255; bi++) byte_table = byte_table sprintf("%c", bi)
     pat1 = "eslint-disable|tslint:disable|@ts-ignore|@ts-nocheck|@ts-expect-error|type:[[:space:]]*ignore|mypy:[[:space:]]*ignore-errors|noqa|pylint:[[:space:]]*disable|shellcheck[[:space:]]+disable|nolint|@SuppressWarnings|istanbul[[:space:]]+ignore|v8[[:space:]]+ignore|c8[[:space:]]+ignore|pragma:[[:space:]]*no[[:space:]]*cover|@formatter:off"
     kw = "^(if|for|while|return|def|function|class|import|from|var|let|const|elif|else|switch|try|catch|throw|new|await|async|with|print|echo|local|export|fi|done|esac|then|do)([^A-Za-z0-9_]|$)"
     todo = "(^|[^A-Za-z0-9_])(TODO|FIXME|XXX|HACK)([^A-Za-z0-9_]|$)"
@@ -272,9 +315,9 @@ END {
 '
 
 if [ "$mode" = "diff" ]; then
-    result=$(git diff --unified=0 --no-color "$range" -- "$@" 2>/dev/null | awk "$diff_records_awk" | awk "$scan_awk")
+    result=$(git diff --unified=0 --no-color "$range" -- "$@" 2>/dev/null | LC_ALL=C awk "$diff_records_awk" | LC_ALL=C awk "$scan_awk")
 else
-    result=$(git grep -n -I -e '^' HEAD -- "$@" 2>/dev/null | sed -E 's/^HEAD:([^:]*):([0-9]+):/\1\t\2\t/' | awk "$scan_awk")
+    result=$(git grep -n -I -e '^' HEAD -- "$@" 2>/dev/null | sed -E 's/^HEAD:([^:]*):([0-9]+):/\1\t\2\t/' | LC_ALL=C awk "$scan_awk")
 fi
 
 case "$result" in
