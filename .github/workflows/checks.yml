@@ -65,6 +65,8 @@ jobs:
 
       - name: 差分連動の文書更新チェック
         if: github.event_name == 'push' || github.event_name == 'pull_request'
+        env:
+          TEMPLATE_SYNC: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'chore/template-propagation-') }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
