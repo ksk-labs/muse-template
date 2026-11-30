@@ -35,6 +35,10 @@
 
 ここを変更すると、将来作られる全リポジトリに効く。既存のリポジトリには自動では伝わらない（必要なら個別に反映する）。
 
+## 雛形伝播の免除
+
+雛形からの同期（伝播）は、機構の文書が雛形側にあるため、同期先で文書を変更する必要がない。差分連動の文書更新チェックは、PR の head ブランチが `chore/template-propagation-` で始まり、変更ファイルがすべて雛形管理ファイル（`scripts/` 配下、checks.yml、dependabot.yml、.gitignore、.pyre_configuration、.pysa-models/、docs/research-capture-template.md。ただし scripts/line-count-baseline.json を除く）の場合に限り、文書の同伴が無くても合格とする。一覧に無いファイルが混ざれば通常どおり失敗する。決定は 2026-11-30（care-plan-gas の雛形伝播 PR #19 が文書更新チェックで失敗したことが発端）。
+
 ## 規約の正本
 
 コミット規約や構成の決まりごとは `ksk-muse-bot/muse-workspace` の README が正本。このリポジトリは、その実行に必要な土台ファイルの置き場である。

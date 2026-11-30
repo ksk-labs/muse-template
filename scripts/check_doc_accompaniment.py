@@ -24,6 +24,23 @@ AGENTS.md 等）。生成物 docs/feature-map.md も文書として数える
 列挙に無い種別（例: 将来追加される別形式のガード）が現れたら、
 この列挙自体を更新する変更として扱う。
 
+雛形伝播の免除（2026-11-30、ユーザーの決定）:
+  雛形（muse-template）からの同期（伝播）は、機構の文書が雛形側に
+  あるため、同期先で文書を変更する必要がない。次の2条件をともに
+  満たす変更は、文書の同伴が無くても合格とする。
+  (1) 雛形伝播の PR であること。ワークフローが環境変数
+      TEMPLATE_SYNC=true を立てる（PR の head ブランチが
+      chore/template-propagation- で始まる場合に限る）。
+  (2) 変更ファイルがすべて雛形管理ファイルであること。下の
+      TEMPLATE_MANAGED_PATTERNS に一致し、かつ
+      scripts/line-count-baseline.json（各リポジトリ固有のデータ）
+      を含まないこと。
+  scripts/ の範囲は、監査（audit-repos.py の audit-canonical-files）
+  の動的な導出（雛形 main の scripts/ 配下）と一致する。雛形管理
+  ファイルが将来増えた場合は、この一覧を文書つきで拡張する（増えた
+  ファイルの伝播は一覧が追いつくまで失敗して表面化する。黙って
+  通さない安全側の振る舞いである）。
+
 使い方:
   python3 scripts/check_doc_accompaniment.py [範囲]
   範囲は git diff の範囲表記（例: origin/main..HEAD）。省略時は
@@ -33,11 +50,13 @@ AGENTS.md 等）。生成物 docs/feature-map.md も文書として数える
   場合は終了コード 2 で終わる（黙って合格させない）。git リポジトリの
   中で実行していない場合は、範囲の有無によらず終了コード 2 とする
   （実行場所自体が判定不能なため）。
+  雛形伝播の場合は環境変数 TEMPLATE_SYNC=true を立てる。
 
-終了コード: 0 = 違反なし（対象外を含む）, 1 = 機構のみの変更,
+終了コード: 0 = 違反なし（対象外・雛形伝播の免除を含む）, 1 = 機構のみの変更,
 2 = 実行エラー（範囲が使えない、git リポジトリでない等）
 標準ライブラリのみ・システム Python で動かす。
 """
+import os
 import re
 import subprocess
 import sys
@@ -54,6 +73,24 @@ MECHANISM_PATTERNS = [
     re.compile(r"^\.pysa-models/"),
 ]
 
+# 雛形管理ファイル（雛形伝播で同期されるファイル）。scripts/ の範囲は
+# 監査の audit-canonical-files の動的な導出と同じ。非 scripts/ は
+# 伝播の実績（2026-11-02 バッチ5、2026-11-30 の伝播）で確認したもの
+# だけを列挙する。actionlint.yaml は伝播の実績が未確認のため含めない。
+TEMPLATE_MANAGED_PATTERNS = [
+    re.compile(r"^scripts/"),
+    re.compile(r"^\.github/workflows/checks\.yml$"),
+    re.compile(r"^\.github/dependabot\.yml$"),
+    re.compile(r"^\.gitignore$"),
+    re.compile(r"^\.pyre_configuration$"),
+    re.compile(r"^\.pysa-models/"),
+    re.compile(r"^docs/research-capture-template\.md$"),
+]
+
+# 雛形管理ファイルから除くもの（各リポジトリ固有のデータ）。
+# 監査の CANONICAL_EXCLUDED_PATHS と同じ理由。
+TEMPLATE_MANAGED_EXCLUDED = re.compile(r"^scripts/line-count-baseline\.json$")
+
 
 def is_mechanism(path):
     return any(p.search(path) for p in MECHANISM_PATTERNS)
@@ -63,11 +100,23 @@ def is_document(path):
     return path.endswith(".md")
 
 
-def judge(changed_files):
+def is_template_managed(path):
+    if TEMPLATE_MANAGED_EXCLUDED.search(path):
+        return False
+    return any(p.search(path) for p in TEMPLATE_MANAGED_PATTERNS)
+
+
+def judge(changed_files, template_sync=False):
     """(exit_code, message) for a list of changed paths."""
     mechanism = [p for p in changed_files if is_mechanism(p)]
     documents = [p for p in changed_files if is_document(p)]
     if mechanism and not documents:
+        if template_sync and changed_files and all(
+            is_template_managed(p) for p in changed_files
+        ):
+            return 0, (
+                "雛形伝播のため免除します（変更ファイルはすべて雛形管理ファイル: "
+                f"{', '.join(changed_files)}）")
         return 1, (
             "機構ファイルの変更に文書ファイルの変更が同伴していません。"
             f"機構: {', '.join(mechanism)}。"
@@ -89,6 +138,7 @@ def changed_files_for_range(range_spec, root):
 
 def main(argv):
     range_spec = argv[1] if len(argv) > 1 else ""
+    template_sync = os.environ.get("TEMPLATE_SYNC") == "true"
     probe = subprocess.run(
         ["git", "rev-parse", "--show-toplevel"],
         capture_output=True, text=True)
@@ -106,7 +156,7 @@ def main(argv):
         print(f"check_doc_accompaniment: 指定された範囲が使えません: {range_spec}",
               file=sys.stderr)
         return 2
-    code, message = judge(files)
+    code, message = judge(files, template_sync=template_sync)
     print(f"check_doc_accompaniment: {message}", file=sys.stderr if code else sys.stdout)
     return code
 
