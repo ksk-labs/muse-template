@@ -41,6 +41,20 @@ AGENTS.md 等）。生成物 docs/feature-map.md も文書として数える
   ファイルの伝播は一覧が追いつくまで失敗して表面化する。黙って
   通さない安全側の振る舞いである）。
 
+版数だけの差分の免除（2026-12-05、ユーザーの承認）:
+  GitHub Actions の版数上げ（Dependabot の版上げ PR 等）は、変更行が
+  すべて `uses: <owner>/<action>@<SHA> # v<semver>` の形の行だけから
+  なる差分であり、文書で説明すべき実質を持たない。テストファイル
+  だけの変更を対象外とするのと同じ理由で、次の2条件をともに満たす
+  変更は、文書の同伴が無くても合格とする。判定は変更の作成者では
+  なく差分の内容で行う。
+  (1) 機構ファイルの変更があり、文書ファイルの変更が無いこと。
+  (2) 差分の追加・削除行がすべて版数行の形に一致すること。1行でも
+      他の変更が混じれば免除しない。
+  この免除は機構の実質変更には適用されない（版数行以外の行が混じる
+  ため、条件 (2) で必ず落ちる）。差分そのものが取得できない場合は
+  免除しない（安全側）。
+
 使い方:
   python3 scripts/check_doc_accompaniment.py [範囲]
   範囲は git diff の範囲表記（例: origin/main..HEAD）。省略時は
@@ -91,6 +105,12 @@ TEMPLATE_MANAGED_PATTERNS = [
 # 監査の CANONICAL_EXCLUDED_PATHS と同じ理由。
 TEMPLATE_MANAGED_EXCLUDED = re.compile(r"^scripts/line-count-baseline\.json$")
 
+# 版数行の形: uses: <owner>/<action>@<SHA 40桁16進> # v<semver>。
+# 先頭の "- " は YAML のステップ列挙の形を許すためのもの。
+VERSION_LINE = re.compile(
+    r"^(?:-\s+)?uses:\s*[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+"
+    r"@[0-9a-f]{40}\s+#\s*v\d+\.\d+\.\d+$")
+
 
 def is_mechanism(path):
     return any(p.search(path) for p in MECHANISM_PATTERNS)
@@ -106,7 +126,26 @@ def is_template_managed(path):
     return any(p.search(path) for p in TEMPLATE_MANAGED_PATTERNS)
 
 
-def judge(changed_files, template_sync=False):
+def changed_content_lines(diff_text):
+    """追加・削除された行の本文（先行の +/- と前後の空白を除いたもの）。"""
+    lines = []
+    for line in diff_text.splitlines():
+        if line.startswith(("+++", "---")):
+            continue
+        if line.startswith(("+", "-")):
+            lines.append(line[1:].strip())
+    return lines
+
+
+def is_version_only_diff(diff_text):
+    """差分の追加・削除行がすべて版数行なら True。差分が無ければ False。"""
+    if diff_text is None:
+        return False
+    lines = changed_content_lines(diff_text)
+    return bool(lines) and all(VERSION_LINE.match(line) for line in lines)
+
+
+def judge(changed_files, template_sync=False, diff_text=None):
     """(exit_code, message) for a list of changed paths."""
     mechanism = [p for p in changed_files if is_mechanism(p)]
     documents = [p for p in changed_files if is_document(p)]
@@ -116,6 +155,11 @@ def judge(changed_files, template_sync=False):
         ):
             return 0, (
                 "雛形伝播のため免除します（変更ファイルはすべて雛形管理ファイル: "
+                f"{', '.join(changed_files)}）")
+        if is_version_only_diff(diff_text):
+            return 0, (
+                "版数だけの差分のため免除します（変更行はすべて "
+                "uses: <owner>/<action>@<SHA> # v<semver> の形: "
                 f"{', '.join(changed_files)}）")
         return 1, (
             "機構ファイルの変更に文書ファイルの変更が同伴していません。"
@@ -134,6 +178,15 @@ def changed_files_for_range(range_spec, root):
     if result.returncode != 0:
         return None
     return [line for line in result.stdout.splitlines() if line.strip()]
+
+
+def diff_for_range(range_spec, root):
+    result = subprocess.run(
+        ["git", "diff", range_spec],
+        cwd=root, capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    return result.stdout
 
 
 def main(argv):
@@ -156,7 +209,12 @@ def main(argv):
         print(f"check_doc_accompaniment: 指定された範囲が使えません: {range_spec}",
               file=sys.stderr)
         return 2
-    code, message = judge(files, template_sync=template_sync)
+    diff_text = None
+    if any(is_mechanism(p) for p in files) and not any(
+        is_document(p) for p in files
+    ):
+        diff_text = diff_for_range(range_spec, root)
+    code, message = judge(files, template_sync=template_sync, diff_text=diff_text)
     print(f"check_doc_accompaniment: {message}", file=sys.stderr if code else sys.stdout)
     return code
 
