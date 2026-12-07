@@ -20,7 +20,7 @@
 - フック（scripts/hooks/）と導入スクリプト
 - CI（.github/workflows/checks.yml、契約を検出して言語を振り分ける。actionlint の取得は curl -f で行い、HTTP エラーをダウンロード段階で検出する）
 - コメント規約の機械検査のスクリプト（scripts/check-suppressions.sh。CI から呼び、抑制指定・TODO 系・バナー・コメントアウトされたコードを走査する）
-- 差分連動の文書更新チェックのスクリプト（scripts/check_doc_accompaniment.py。CI から呼び、機構ファイルの変更に文書ファイルの同伴があるかを機械検査する）
+- 差分連動の文書更新チェックのスクリプト（scripts/check_doc_accompaniment.py。CI から呼び、機構ファイルの変更に文書ファイルの同伴があるかを機械検査する。変更行がすべて uses: の SHA と版表記だけの「版数だけの差分」は、文書の同伴を免除する）
 - feature map の生成器（scripts/generate_feature_map.py。リポジトリの構造から docs/feature-map.md を生成し、CI がその鮮度を照合する。走査対象からは .pytest_cache などのキャッシュディレクトリを除く）
 - Dependabot の土台（.github/dependabot.yml）
 - ドキュメントの雛形（docs/ 配下の *-template.md）
