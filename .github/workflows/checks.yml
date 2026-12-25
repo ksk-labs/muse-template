@@ -29,10 +29,24 @@ jobs:
           # gitleaks が履歴全体を走査できるよう、全履歴を取得する
           fetch-depth: 0
 
+      # gitleaks CLI を版と SHA-256 で固定して直接実行する。Action 経由の
+      # ライセンス要否判定は、ネットワークエラーで走査前に失敗するため使わない。
+      # 版更新時は公式リリースの checksums ファイル（またはリリース API の
+      # digest）で linux x64 tarball の SHA-256 を確認し、version と
+      # ハッシュの両方を書き換えること。
       - name: 秘密情報スキャン (gitleaks)
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version=8.30.1
+          archive="gitleaks_${version}_linux_x64.tar.gz"
+          workdir="$(mktemp -d)"
+          trap 'rm -rf "$workdir"' EXIT
+          curl -sSLf --retry 3 -o "$workdir/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$archive"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $workdir/$archive" \
+            | sha256sum -c -
+          tar -xzf "$workdir/$archive" -C "$workdir" gitleaks
+          "$workdir/gitleaks" git --redact=100 --no-banner -v .
 
       - name: ワークフローの検査 (actionlint)
         if: hashFiles('.github/workflows/*.yml', '.github/workflows/*.yaml') != ''
