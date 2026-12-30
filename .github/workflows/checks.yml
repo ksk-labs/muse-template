@@ -103,9 +103,13 @@ jobs:
         env:
           SEMGREP_SEND_METRICS: "off"
         run: |
-          python3 -m venv /tmp/semgrep-venv
-          /tmp/semgrep-venv/bin/pip install semgrep==1.182.1
-          /tmp/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
+          if [ -x /opt/actions-runner/tools/semgrep-venv/bin/semgrep ]; then
+            /opt/actions-runner/tools/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
+          else
+            python3 -m venv /tmp/semgrep-venv
+            /tmp/semgrep-venv/bin/pip install semgrep==1.182.1
+            /tmp/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
+          fi
 
   environment:
     runs-on: [self-hosted, muse-vm]
