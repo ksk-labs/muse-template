@@ -51,7 +51,8 @@ jobs:
       - name: ワークフローの検査 (actionlint)
         if: hashFiles('.github/workflows/*.yml', '.github/workflows/*.yaml') != ''
         run: |
-          mkdir -p "$RUNNER_TEMP"
+          export TMPDIR="${HOME}/tmp"
+          mkdir -p "$RUNNER_TEMP" "$TMPDIR"
           curl -sSLf -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
@@ -107,7 +108,8 @@ jobs:
           if [ -x /opt/actions-runner/tools/semgrep-venv/bin/semgrep ]; then
             /opt/actions-runner/tools/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
           else
-            mkdir -p "$RUNNER_TEMP"
+            export TMPDIR="${HOME}/tmp"
+            mkdir -p "$RUNNER_TEMP" "$TMPDIR"
             python3 -m venv "$RUNNER_TEMP/semgrep-venv"
             "$RUNNER_TEMP/semgrep-venv/bin/pip" install semgrep==1.182.1
             "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/ci --error --quiet
@@ -221,10 +223,11 @@ jobs:
       - name: データフロー解析 (Pysa)
         if: steps.detect.outputs.python == 'true'
         run: |
+          export TMPDIR="${HOME}/tmp"
+          mkdir -p "$RUNNER_TEMP" "$TMPDIR"
           if [ -d /opt/actions-runner/tools/pysa-venv ]; then
             PYSA_VENV="/opt/actions-runner/tools/pysa-venv"
           else
-            mkdir -p "$RUNNER_TEMP"
             PYSA_VENV="$RUNNER_TEMP/pysa-venv"
             python3 -m venv "$PYSA_VENV"
             "$PYSA_VENV/bin/pip" install pyre-check==0.10.0 pyrefly==1.4.0
