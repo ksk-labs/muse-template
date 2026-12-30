@@ -18,7 +18,7 @@
 
 - 規約に沿った .gitignore、.env.example
 - フック（scripts/hooks/）と導入スクリプト
-- CI（.github/workflows/checks.yml、契約を検出して言語を振り分ける。actionlint の取得は curl -f で行い、HTTP エラーをダウンロード段階で検出する。秘密情報スキャンは gitleaks CLI を版と SHA-256 固定で取得して直接実行し、ライセンス判定を持つ Action 経由は使わない。版更新手順は checks.yml のコメントが正）
+- CI（.github/workflows/checks.yml、契約を検出して言語を振り分ける。actionlint の取得は $RUNNER_TEMP を使い、semgrep および Pysa (taint) は /opt/actions-runner/tools の共有 venv または $RUNNER_TEMP 配下に構築してディスク空き不足を防止する。actionlint の取得は curl -f で行い、HTTP エラーをダウンロード段階で検出する。秘密情報スキャンは gitleaks CLI を版と SHA-256 固定で取得して直接実行し、ライセンス判定を持つ Action 経由は使わない。版更新手順は checks.yml のコメントが正）
 - コメント規約の機械検査のスクリプト（scripts/check-suppressions.sh。CI から呼び、抑制指定・TODO 系・バナー・コメントアウトされたコードを走査する）
 - 差分連動の文書更新チェックのスクリプト（scripts/check_doc_accompaniment.py。CI から呼び、機構ファイルの変更に文書ファイルの同伴があるかを機械検査する。変更行がすべて uses: の SHA と版表記だけの「版数だけの差分」は、文書の同伴を免除する）
 - feature map の生成器（scripts/generate_feature_map.py。リポジトリの構造から docs/feature-map.md を生成し、CI がその鮮度を照合する。走査対象からは .pytest_cache などのキャッシュディレクトリを除く）

@@ -51,9 +51,10 @@ jobs:
       - name: ワークフローの検査 (actionlint)
         if: hashFiles('.github/workflows/*.yml', '.github/workflows/*.yaml') != ''
         run: |
-          curl -sSLf -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
-          /tmp/actionlint
+          mkdir -p "$RUNNER_TEMP"
+          curl -sSLf -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
 
       - name: シェルスクリプトの検査 (shellcheck)
         if: hashFiles('scripts/*.sh', 'scripts/hooks/*') != ''
@@ -106,9 +107,10 @@ jobs:
           if [ -x /opt/actions-runner/tools/semgrep-venv/bin/semgrep ]; then
             /opt/actions-runner/tools/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
           else
-            python3 -m venv /tmp/semgrep-venv
-            /tmp/semgrep-venv/bin/pip install semgrep==1.182.1
-            /tmp/semgrep-venv/bin/semgrep scan --config p/ci --error --quiet
+            mkdir -p "$RUNNER_TEMP"
+            python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+            "$RUNNER_TEMP/semgrep-venv/bin/pip" install semgrep==1.182.1
+            "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/ci --error --quiet
           fi
 
   environment:
@@ -219,13 +221,20 @@ jobs:
       - name: データフロー解析 (Pysa)
         if: steps.detect.outputs.python == 'true'
         run: |
-          python3 -m venv /tmp/pysa-venv
-          /tmp/pysa-venv/bin/pip install pyre-check==0.10.0 pyrefly==1.4.0
-          TAINT_DIR=$(find /tmp/pysa-venv -type d -name taint -path '*pyre_check*' | head -1)
-          PATH="/tmp/pysa-venv/bin:$PATH" /tmp/pysa-venv/bin/pyre --noninteractive analyze --no-verify \
+          if [ -d /opt/actions-runner/tools/pysa-venv ]; then
+            PYSA_VENV="/opt/actions-runner/tools/pysa-venv"
+          else
+            mkdir -p "$RUNNER_TEMP"
+            PYSA_VENV="$RUNNER_TEMP/pysa-venv"
+            python3 -m venv "$PYSA_VENV"
+            "$PYSA_VENV/bin/pip" install pyre-check==0.10.0 pyrefly==1.4.0
+          fi
+          mkdir -p "$RUNNER_TEMP/pysa-results"
+          TAINT_DIR=$(find "$PYSA_VENV" -type d -name taint -path '*pyre_check*' | head -1)
+          PATH="$PYSA_VENV/bin:$PATH" "$PYSA_VENV/bin/pyre" --noninteractive analyze --no-verify \
             --taint-models-path .pysa-models \
             --taint-models-path "$TAINT_DIR/common" \
             --taint-models-path "$TAINT_DIR/core_privacy_security" \
-            --save-results-to /tmp/pysa-results
+            --save-results-to "$RUNNER_TEMP/pysa-results"
           # pyre analyze は検出時も終了コード 0 のため、合否は errors.json の件数で判定する
-          python3 -c 'import json,sys; issues=json.load(open("/tmp/pysa-results/errors.json")); [print(e) for e in issues]; sys.exit(1 if issues else 0)'
+          python3 -c 'import json,sys; issues=json.load(open("'"$RUNNER_TEMP"'/pysa-results/errors.json")); [print(e) for e in issues]; sys.exit(1 if issues else 0)'
