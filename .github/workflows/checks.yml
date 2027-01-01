@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   checks:
-    runs-on: [self-hosted, muse-vm]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
@@ -114,7 +114,7 @@ jobs:
           fi
 
   environment:
-    runs-on: [self-hosted, muse-vm]
+    runs-on: ubuntu-latest
     steps:
       - name: チェックアウト
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -198,7 +198,7 @@ jobs:
     # データフロー解析（Pysa / pyre-check）。Python の手続き間・ファイル間の
     # 汚染追跡を行い、CodeQL（非公開リポジトリでは無料範囲外）のデータフロー層を担う。
     # Python ファイルが無いリポジトリでは解析を飛ばす。
-    runs-on: [self-hosted, muse-vm]
+    runs-on: ubuntu-latest
     steps:
       - name: チェックアウト
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
