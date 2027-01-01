@@ -42,3 +42,5 @@
 ## 規約の正本
 
 コミット規約や構成の決まりごとは `ksk-muse-bot/muse-workspace` の README が正本。このリポジトリは、その実行に必要な土台ファイルの置き場である。
+
+CIはGitHub-hosted runner（ubuntu-latest）で実行します。
